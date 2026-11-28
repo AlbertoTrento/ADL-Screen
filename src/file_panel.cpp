@@ -38,6 +38,7 @@ FilePanel::FilePanel(lv_obj_t *parent)
   lv_obj_set_style_border_width(preview, 1, 0);
   lv_obj_set_style_border_color(preview, lv_color_hex(COLOR_WHITE), 0);
   lv_obj_set_style_border_opa(preview, LV_OPA_10, 0);
+  lv_obj_set_style_clip_corner(preview, true, 0);
   lv_obj_set_parent(thumbnail, preview);
   lv_obj_center(thumbnail);
   lv_obj_set_style_border_width(thumbnail, 0, LV_PART_MAIN);
@@ -146,7 +147,9 @@ void FilePanel::refresh_view(json &j, const std::string &gcode_path) {
     thumbnail_source = "A:" + fullpath;
     lv_img_set_src(thumbnail, thumbnail_source.c_str());
     lv_img_set_zoom(thumbnail, normalized_thumb_scale);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(COLOR_PREVIEW_BG), 0);
   } else {
+    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(COLOR_BG), 0);
     thumbnail_source.clear();
     // free src
     lv_img_set_src(thumbnail, NULL);

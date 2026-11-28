@@ -394,6 +394,9 @@ void FilesExtraView::rebuild_detail() {
     lv_img_cache_invalidate_src(thumb_src.c_str());
     lv_obj_t *shot = lv_img_create(preview);
     lv_img_set_src(shot, thumb_src.c_str());
+    if (mode == Mode::History) {
+      lv_obj_set_style_bg_color(preview, lv_color_hex(COLOR_PREVIEW_BG), 0);
+    }
     if (mode == Mode::History && preview_width > 0) {
       lv_img_set_zoom(shot, 256 * px(140) / preview_width);  // il pezzo entra nel riquadro alto 150
     } else {

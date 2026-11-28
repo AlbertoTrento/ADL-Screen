@@ -878,6 +878,9 @@ void PrintPanel::update_file_card(const std::string &path, json &metadata) {
       lv_obj_set_size(card.thumbnail, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
       lv_img_set_zoom(card.thumbnail, 120);  // entra nel riquadro da 48 px
       lv_obj_center(card.thumbnail);
+      lv_obj_t *frame = lv_obj_get_parent(card.thumbnail);
+      lv_obj_set_style_bg_color(frame, lv_color_hex(powerui::COLOR_PREVIEW_BG), LV_PART_MAIN);
+      lv_obj_set_style_clip_corner(frame, true, LV_PART_MAIN);
       lv_obj_invalidate(card.thumbnail);
     }
     return;

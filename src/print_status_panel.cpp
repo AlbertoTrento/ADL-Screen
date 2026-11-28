@@ -40,7 +40,7 @@ constexpr lv_coord_t PREVIEW_AREA_EXTRA_HEIGHT = 5;
 // bar sit right above Pause and Cancel. Design pixels, like the rest of that layout.
 constexpr int JOB_THUMB_HEIGHT = 212;
 // Sfondo grigio chiaro dietro l'anteprima: un pezzo nero sul nero non si vedeva.
-constexpr uint32_t PREVIEW_BG = 0xBFC3CA;
+constexpr uint32_t PREVIEW_BG = powerui::COLOR_PREVIEW_BG;
 // Lato del riquadro dell'anteprima grande (lo schermo e' alto 480).
 constexpr int BIG_PREVIEW_SIZE = 456;
 constexpr lv_coord_t PROGRESS_WIDTH = 311;
