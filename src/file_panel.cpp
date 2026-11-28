@@ -147,9 +147,9 @@ void FilePanel::refresh_view(json &j, const std::string &gcode_path) {
     thumbnail_source = "A:" + fullpath;
     lv_img_set_src(thumbnail, thumbnail_source.c_str());
     lv_img_set_zoom(thumbnail, normalized_thumb_scale);
-    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(COLOR_PREVIEW_BG), 0);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(powerui::COLOR_PREVIEW_BG), 0);
   } else {
-    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(COLOR_BG), 0);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(thumbnail), lv_color_hex(powerui::COLOR_BG), 0);
     thumbnail_source.clear();
     // free src
     lv_img_set_src(thumbnail, NULL);
