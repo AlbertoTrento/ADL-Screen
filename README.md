@@ -10,9 +10,9 @@ ADL_Screen è destinato a chi usa una **Creality K1C con CFS, accesso root, Klip
 
 ## Compatibilità e stato
 
-La configurazione dichiarata dall'autore è **Creality K1C con firmware CFS**, provato dall'autore su `2.3.5.34`, accesso root e schermo originale. Non sono dichiarate distribuzioni per altre stampanti, Android o Raspberry Pi.
+La configurazione prevista è **Creality K1C con firmware CFS** (provata su `2.3.5.34`), accesso root e schermo originale. Non esistono versioni per altre stampanti, Android o Raspberry Pi.
 
-Il README dell'autore indica il canale **nightly**, con versioni preliminari. Le note `v0.37.0` presenti nel progetto non identificano con certezza una versione corrente della distribuzione ADL_Screen.
+Le versioni escono sul canale **nightly** nelle [Release ADL-Screen](https://github.com/AlbertoTrento/ADL-Screen/releases) e si installano dal pannello, in **Impostazioni > Aggiornamenti**.
 
 ## Funzioni principali
 
@@ -20,13 +20,13 @@ Il README dell'autore indica il canale **nightly**, con versioni preliminari. Le
 | --- | --- |
 | CFS e bobina esterna | Consulta i quattro slot, materiale, colore e metri residui comunicati dal CFS. Modifica materiale e colore e registra quelli della bobina esterna. La scelta CFS/bobina esterna appare all'avvio quando il CFS risulta collegato. |
 | Avvio della stampa | Scegli un G-code locale o su USB e avvialo dal display. Quando le relative macro sono disponibili puoi scegliere mesh disattivata, adattiva o completa e attivare lo spurgo adattivo. |
-| Controllo del lavoro | Segui avanzamento, tempi, temperature e dati disponibili del file; metti in pausa, riprendi o interrompi. L'esclusione di un singolo oggetto richiede oggetti etichettati nel G-code. |
+| Controllo del lavoro | Segui avanzamento, tempo rimanente, temperature e dati del file; tocca l'anteprima per vederla a tutto schermo; metti in pausa, riprendi o interrompi. Avanzamento e tempo rimanente seguono la percentuale a tempo scritta dallo slicer. Escludi un singolo oggetto con tasti e testi grandi; servono oggetti etichettati nel G-code. |
 | Gestione filamento | Carica la bobina esterna, ritira il filamento, estrudi o ritrai una quantità in millimetri e spegni l'ugello. Il cambio manuale dedicato compare durante la pausa. |
 | Regolazioni e comandi macchina | Regola velocità, flusso, offset Z e Pressure Advance; gestisci movimento, home, motori, ventole e LED. La camera richiede le macro di controllo previste. |
 | Calibrazioni | Accedi a mesh del piatto e profili, Input Shaper, analisi delle cinghie e PID. I comandi richiedono hardware, moduli e macro compatibili; i salvataggi con `SAVE_CONFIG` riavviano Klipper. |
-| File e lavori precedenti | Ordina ed elimina file, consulta le ultime 100 stampe dello Storico con la loro anteprima e ristampa quelle ancora disponibili. I timelapse si guardano da Fluidd. |
+| File e lavori precedenti | Ordina ed elimina file, consulta le ultime 100 stampe dello Storico con la loro anteprima e ristampa quelle ancora disponibili. Le anteprime stanno su fondo chiaro, così si vedono anche i pezzi neri. I timelapse si guardano da Fluidd. |
 | Console e macro | Invia G-code, consulta le risposte ed esegui macro, anche con parametri. Le macro disponibili dipendono dalla configurazione della stampante. |
-| Impostazioni e strumenti opzionali | Scegli tra italiano, inglese, tedesco, francese e spagnolo; gestisci Wi-Fi e informazioni di sistema. Spoolman, strumenti TMC e dispositivi di alimentazione dipendono dai servizi rilevati. |
+| Impostazioni e strumenti opzionali | Scegli tra italiano, inglese, tedesco, francese e spagnolo; gestisci Wi-Fi e informazioni di sistema; imposta lo spegnimento dello schermo e bloccalo per pulirlo. Spoolman, strumenti TMC e dispositivi di alimentazione dipendono dai servizi rilevati. |
 
 I codici materiale CFS con prefisso `1`, come `106003`, vengono ricondotti al catalogo quando esiste una corrispondenza: questo evita di mostrare soltanto un codice al posto del nome del materiale.
 
@@ -51,13 +51,13 @@ Dal menu di ADL Script installare almeno:
 [Install] Menu > 8) Install Klipper Adaptive Meshing & Purging
 ```
 
-**Carica filamento** richiama `_CARICA_BOBINA_ESTERNA TEMP=...`. Il README dell'autore colloca questa macro in `files/kamp/Start_Print.cfg` di ADL Script e attribuisce alle Power Macros in `files/power-config/gcode_macro.cfg` il ripristino del CFS a fine stampa. Senza queste integrazioni il pannello può aprirsi, ma le operazioni dipendenti dalle macro non sono complete.
+**Carica filamento** richiama `_CARICA_BOBINA_ESTERNA TEMP=...`, che si trova in `files/kamp/Start_Print.cfg` di ADL Script; le Power Macros in `files/power-config/gcode_macro.cfg` ripristinano il CFS a fine stampa. Senza queste integrazioni il pannello può aprirsi, ma le operazioni dipendenti dalle macro non sono complete.
 
 ### Effetti dell'installazione
 
-Secondo le istruzioni dell'autore, l'installatore disattiva lo schermo Creality (`Monitor`, `display-server`), Creality Cloud, il collegamento LAN di Creality Print e gli aggiornamenti firmware OTA. Mostra un avviso e chiede conferma prima di procedere.
+L'installatore disattiva lo schermo Creality (`Monitor`, `display-server`), Creality Cloud, il collegamento LAN di Creality Print e gli aggiornamenti firmware OTA. Mostra un avviso e chiede conferma prima di procedere.
 
-L'installatore e lo script di ripristino non sono inclusi nei materiali locali disponibili.
+L'installatore è [`installer.sh`](installer.sh); il ripristino dello schermo Creality è [`reinstall-creality.sh`](reinstall-creality.sh).
 
 ### Metodo A: menu di ADL Script
 
@@ -67,7 +67,7 @@ Installare e aprire ADL Script seguendo la sua documentazione, quindi scegliere:
 [Customize & PowerScreen] Menu > 1) Install PowerScreen
 ```
 
-Leggere l'avviso, confermare e selezionare `nightly`, il canale indicato nel README dell'autore.
+Leggere l'avviso, confermare e selezionare `nightly`, il canale delle versioni pubblicate.
 
 ### Metodo B: installatore diretto
 
@@ -77,14 +77,14 @@ Collegarsi in SSH sostituendo il segnaposto con l'indirizzo della K1C:
 ssh root@IP_DELLA_TUA_K1C
 ```
 
-Scaricare ed eseguire l'installatore indicato dall'autore:
+Scaricare ed eseguire l'installatore:
 
 ```sh
 wget --no-check-certificate -O /tmp/powerscreen-installer.sh https://raw.githubusercontent.com/AlbertoTrento/ADL-Screen/main/installer.sh
 sh /tmp/powerscreen-installer.sh nightly
 ```
 
-Secondo il README originale, l'installatore scarica `powerscreen-k1c.tar.gz` dalle [Release ADL-Screen](https://github.com/AlbertoTrento/ADL-Screen/releases), installa in `/usr/data/powerscreen`, conserva gli originali Creality in `/usr/data/powerscreen-backup`, configura servizio, moduli e macro, registra l'aggiornamento in Moonraker e riavvia Klipper e pannello.
+L'installatore scarica `powerscreen-k1c.tar.gz` dalle [Release ADL-Screen](https://github.com/AlbertoTrento/ADL-Screen/releases), installa in `/usr/data/powerscreen`, conserva gli originali Creality in `/usr/data/powerscreen-backup`, configura servizio, moduli e macro, registra l'aggiornamento in Moonraker e riavvia Klipper e pannello.
 
 I nomi interni `powerscreen`, `powerscreen-k1c.tar.gz` e `/usr/data/powerscreen` restano quelli usati dalle procedure esistenti.
 
@@ -95,7 +95,7 @@ I nomi interni `powerscreen`, `powerscreen-k1c.tar.gz` e `/usr/data/powerscreen`
 1. Preparare il G-code con lo slicer e renderlo disponibile a Moonraker, per esempio caricandolo da Fluidd, oppure usare una chiavetta USB riconosciuta dalla stampante.
 2. Aprire la pagina dei file, scegliere **Local** o **USB**, aggiornare l'elenco e selezionare il file.
 3. Premere **Stampa**. Se disponibili, scegliere mesh, spurgo adattivo e alimentazione **CFS** o **Bobina esterna**.
-4. Per la bobina esterna, inserire prima il filamento fino all'estrusore. Il caricamento e lo spurgo automatici descritti dall'autore dipendono dalle macro ADL Script.
+4. Per la bobina esterna, inserire prima il filamento fino all'estrusore. Il caricamento e lo spurgo automatici dipendono dalle macro ADL Script.
 5. Confermare **Avvia** e seguire lo stato del lavoro.
 
 #### Anteprima del pezzo più nitida
@@ -107,6 +107,14 @@ In **Stato stampa**, toccando l'anteprima del pezzo la si vede a tutto schermo; 
 ```
 
 Salvare il profilo della stampante. Vale per i file preparati da quel momento in poi; i file già slicati mantengono l'anteprima che avevano.
+
+#### Tempo rimanente
+
+Percentuale e tempo rimanente seguono la percentuale a tempo che OrcaSlicer scrive nel G-code (comando `M73`, attivo di serie). All'inizio vale la stima dello slicer, poi il pannello la corregge con il ritmo reale della stampa. Per i file che non contengono `M73`, per esempio preparati con altri slicer, la stima si basa sulla parte di file già stampata ed è meno precisa sui pezzi con zone fitte e zone rade.
+
+#### File di prova di Orca
+
+A ogni invio OrcaSlicer carica prima un piccolo file di prova, `verify_job.gcode`, e poi il file vero. L'elenco dei file non lo mostra; resta visibile in Fluidd, da dove si può eliminare.
 
 Il pannello imposta la sorgente tramite `BOX_ENABLE_CFS_PRINT ENABLE=0` per la bobina esterna o `ENABLE=1` per il CFS. Le opzioni di mesh e spurgo appaiono solo se vengono rilevati i rispettivi elementi di configurazione.
 
@@ -120,7 +128,7 @@ Nella pagina Filamento impostare una temperatura adatta al materiale. **Carica f
 
 Durante una pausa è disponibile il cambio manuale. Il progetto documenta il flusso con `M600`; la finestra manuale usa `PS_RESUME` e `PS_CANCEL`, mentre la schermata di stato richiama `PS_RESUME_PRINT` per riprendere.
 
-**Dopo il caricamento manuale l'ugello può rimanere nella vaschetta di spurgo.** Le istruzioni dell'autore avvertono che il `RESUME` di fabbrica può rientrare diagonalmente e urtare la spazzola. Usare il tasto di ripresa del pannello o `PS_RESUME_PRINT`; non inviare un semplice `RESUME` da Fluidd o console mentre l'ugello è nella vaschetta. Il movimento effettivo dipende dalle macro installate.
+**Dopo il caricamento manuale l'ugello può rimanere nella vaschetta di spurgo.** Il `RESUME` di fabbrica può rientrare diagonalmente e urtare la spazzola. Usare il tasto di ripresa del pannello o `PS_RESUME_PRINT`; non inviare un semplice `RESUME` da Fluidd o console mentre l'ugello è nella vaschetta. Il movimento effettivo dipende dalle macro installate.
 
 ### Regolazioni, calibrazioni e strumenti
 
@@ -130,6 +138,12 @@ Per la manutenzione aprire la funzione desiderata: **Bed Mesh** mostra la superf
 
 La console invia comandi alla stampante e mostra le risposte; la pagina macro permette di selezionare una macro e compilare gli eventuali parametri.
 
+### Schermo: spegnimento e pulizia
+
+In **Impostazioni > Sistema** il campo **Spegnimento schermo** sceglie dopo quanto tempo senza tocchi lo schermo si spegne; la scelta vale subito, senza riavvio. Un tocco lo riaccende.
+
+Il tasto **Pulisci schermo**, nella stessa pagina, rende lo schermo nero e insensibile ai tocchi per 30 secondi, così si può passare il panno senza premere nulla. Al termine si sblocca da solo.
+
 ### Storico e lingua
 
 **Storico** mostra le stampe recenti con l'anteprima del pezzo e permette di ristampare un file ancora presente sulla stampante. I totali in alto sono calcolati dalle stampe dell'elenco. I video dei timelapse si guardano e si scaricano da Fluidd.
@@ -138,7 +152,7 @@ Da **Impostazioni > Lingua** scegliere italiano, inglese, tedesco, francese o sp
 
 ## Aggiornamento e rimozione
 
-Il README dell'autore indica l'aggiornamento dal pannello, in **Impostazioni > Aggiornamenti**; nei sorgenti il pulsante è denominato **Power Update**. In alternativa, usare **Settings > Software Updates** in Fluidd, con la registrazione Moonraker prevista dall'installazione. Il pannello disabilita l'accesso all'aggiornamento quando rileva la macchina occupata in stampa.
+Si aggiorna dal pannello, in **Impostazioni > Aggiornamenti**. In alternativa, usare **Settings > Software Updates** in Fluidd, con la registrazione Moonraker prevista dall'installazione. Il pannello disabilita l'accesso all'aggiornamento quando rileva la macchina occupata in stampa.
 
 Per rimuovere ADL_Screen, la procedura documentata è:
 
@@ -152,7 +166,7 @@ Oppure, da SSH:
 sh /usr/data/powerscreen/reinstall-creality.sh
 ```
 
-Secondo l'autore questa procedura ripristina schermo e servizi Creality. Dopo la rimozione è consigliato riavviare la stampante.
+La procedura ripristina schermo e servizi Creality. Dopo la rimozione è consigliato riavviare la stampante.
 
 ## Schermate
 
@@ -208,7 +222,7 @@ Secondo l'autore questa procedura ripristina schermo e servizi Creality. Dopo la
 
 ADL_Screen è una versione modificata di [PowerScreen](https://github.com/borferkic/K1C-CFS-POWER-SCREEN) di Boris Fernández (Boris SdK), mantenuta da Alberto (AlbertoTrento) dal 6 novembre 2026. PowerScreen deriva da [GuppyScreen](https://github.com/ballaswag/guppyscreen) di ballaswag.
 
-- **Codice:** GNU GPL-3.0, come dichiarato dal progetto; il riferimento originale è [LICENSE](LICENSE), non presente nei materiali locali disponibili.
+- **Codice:** GNU GPL-3.0, testo in [LICENSE](LICENSE).
 - **PowerUI:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), con attribuzione a Boris Fernández, collegamento alla licenza e indicazione delle modifiche. L'uso commerciale richiede il permesso dell'autore. Vedere [LICENSE-POWERUI.md](LICENSE-POWERUI.md).
 - PowerUI si basa su shadcn/ui; ulteriori attribuzioni, comprese Lucide, Z-Bolt e LVGL, sono conservate in [NOTICE.md](NOTICE.md).
 
