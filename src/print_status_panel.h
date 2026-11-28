@@ -66,6 +66,9 @@ class PrintStatusPanel : public NotifyConsumer {
 
   void consume(json &j);
   void update_time_progress(uint32_t time_passed);
+  // Avanzamento della stampa da 0 a 1: la percentuale a tempo scritta da Orca (M73) se il file ce l'ha,
+  // altrimenti la parte di G-code gia' letta.
+  double job_progress();
   void update_flow_rate(double filament_used);
   void update_layers(json &info);
   int max_layer(json &info);
@@ -140,6 +143,8 @@ class PrintStatusPanel : public NotifyConsumer {
   uint64_t gcode_start_byte = 0;
   uint64_t gcode_end_byte = 0;
   double first_progress = -1.0;
+  // Diventa vero quando la percentuale di Orca (M73) si stacca da quella dei byte: il file ce l'ha.
+  bool slicer_progress = false;
   uint32_t first_passed = 0;
 
   // flow rate

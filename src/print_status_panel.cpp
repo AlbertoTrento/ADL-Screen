@@ -591,6 +591,7 @@ void PrintStatusPanel::reset() {
   gcode_end_byte = 0;
   first_progress = -1.0;
   first_passed = 0;
+  slicer_progress = false;
   lv_label_set_text(file_label, "Nessuna stampa");
   lv_obj_add_flag(file_cont, LV_OBJ_FLAG_HIDDEN);
   update_status_label("ready");
@@ -693,7 +694,7 @@ void PrintStatusPanel::populate() {
   // progress percentage
   auto v = s->get_data("/printer_state/virtual_sdcard/progress"_json_pointer);
   if (!v.is_null()) {
-    int new_value = static_cast<int>(v.template get<double>() * 100);
+    int new_value = static_cast<int>(job_progress() * 100);
     lv_bar_set_value(progress_bar, new_value, LV_ANIM_ON);
     lv_label_set_text(progress_label, fmt::format("{}%", new_value).c_str());
     mini_print_status.update_progress(new_value);
@@ -739,6 +740,7 @@ void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
   // un file diverso e' una stampa nuova: il ritmo si misura da capo
   if (!current_file.is_object() || current_file.value("filename", std::string()) != j["/result"_json_pointer].value("filename", std::string())) {
     first_progress = -1.0;
+    slicer_progress = false;
   }
 
   current_file = j["/result"_json_pointer];
@@ -917,7 +919,7 @@ void PrintStatusPanel::consume(json &j) {
   // progress percentage
   v = j["/params/0/virtual_sdcard/progress"_json_pointer];
   if (!v.is_null()) {
-    int new_value = static_cast<int>(v.template get<double>() * 100);
+    int new_value = static_cast<int>(job_progress() * 100);
     lv_bar_set_value(progress_bar, new_value, LV_ANIM_ON);
     lv_label_set_text(progress_label, fmt::format("{}%", new_value).c_str());
     mini_print_status.update_progress(new_value);
@@ -1086,22 +1088,41 @@ void PrintStatusPanel::update_clock() {
   lv_label_set_text(time_label, time_text);
 }
 
-void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
-    // Tempo rimanente. All'inizio vale la stima di Orca; poi conta solo il ritmo vero della stampa:
-    // quanto file e' stato stampato nel tempo passato da quando la stampa muove davvero (escluso il
-    // riscaldamento), sui soli byte del G-code (escluse intestazione e miniature).
-    int32_t remaining = static_cast<int32_t>(estimated_time_s) - static_cast<int32_t>(time_passed);
+double PrintStatusPanel::job_progress() {
     auto *st = State::get_instance();
-    double progress = 0.0;
-    auto &pos_json = st->get_data("/printer_state/virtual_sdcard/file_position"_json_pointer);
-    if (pos_json.is_number() && gcode_end_byte > gcode_start_byte) {
-      const double pos = pos_json.template get<double>();
-      progress = (pos - static_cast<double>(gcode_start_byte)) / static_cast<double>(gcode_end_byte - gcode_start_byte);
-    } else {
-      auto &progress_json = st->get_data("/printer_state/virtual_sdcard/progress"_json_pointer);
-      progress = progress_json.is_number() ? progress_json.template get<double>() : 0.0;
+    auto &sd_json = st->get_data("/printer_state/virtual_sdcard/progress"_json_pointer);
+    auto &m73_json = st->get_data("/printer_state/display_status/progress"_json_pointer);
+    // Senza M73 nel file la stampante ripete la percentuale dei byte: se le due si staccano, il file ha M73.
+    if (!slicer_progress && sd_json.is_number() && m73_json.is_number()
+        && std::fabs(m73_json.template get<double>() - sd_json.template get<double>()) > 0.005) {
+      slicer_progress = true;
+      first_progress = -1.0;  // il ritmo si misura da capo sulla percentuale di Orca
     }
-    progress = std::min(1.0, std::max(0.0, progress));
+    double progress = 0.0;
+    if (slicer_progress) {
+      progress = m73_json.template get<double>();
+    } else {
+      auto &pos_json = st->get_data("/printer_state/virtual_sdcard/file_position"_json_pointer);
+      if (pos_json.is_number() && gcode_end_byte > gcode_start_byte) {
+        const double pos = pos_json.template get<double>();
+        progress = (pos - static_cast<double>(gcode_start_byte)) / static_cast<double>(gcode_end_byte - gcode_start_byte);
+      } else {
+        progress = sd_json.is_number() ? sd_json.template get<double>() : 0.0;
+      }
+    }
+    return std::min(1.0, std::max(0.0, progress));
+}
+
+void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
+    // Tempo rimanente. All'inizio vale la stima di Orca; poi conta il ritmo vero della stampa: quanto
+    // avanzamento e' stato fatto nel tempo passato da quando la stampa muove davvero (escluso il riscaldamento).
+    // L'avanzamento e' la percentuale a tempo scritta da Orca (M73); solo i file senza M73 usano i byte letti,
+    // che sbagliano quando il file ha parti fitte e parti rade (es. Gridfinity: 24% di byte al 42% del tempo).
+    int32_t remaining = static_cast<int32_t>(estimated_time_s) - static_cast<int32_t>(time_passed);
+    const double progress = job_progress();
+    if (slicer_progress && estimated_time_s > 0) {
+      remaining = static_cast<int32_t>(static_cast<double>(estimated_time_s) * (1.0 - progress));
+    }
     if (first_progress < 0.0 && progress >= 0.005) { first_progress = progress; first_passed = time_passed; }
     if (first_progress >= 0.0 && progress < 1.0) {
       const double done = progress - first_progress;
