@@ -512,6 +512,10 @@ void PrintPanel::subscribe() {
 
     if (d.contains("result")) {
       for (auto f : d["result"]) {
+        // verify_job.gcode e' il file di prova che Orca carica prima di ogni invio: non e' una stampa, non si mostra.
+        if (f["path"] == "verify_job.gcode") {
+          continue;
+        }
         root.add_path(KUtils::split(f["path"], '/'), f["path"], f["modified"].template get<uint32_t>());
       }
     }
