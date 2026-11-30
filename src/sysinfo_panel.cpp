@@ -1433,10 +1433,10 @@ void SysInfoPanel::create_update_overlay() {
   update_icon_label = label(update_icon_tile, LV_SYMBOL_REFRESH, &lv_font_montserrat_24, lv_color_hex(powerui::COLOR_ACCENT));
   lv_obj_center(update_icon_label);
 
-  update_title = label(update_card, "Updating ADL Screen", &lv_font_montserrat_20, lv_color_hex(powerui::COLOR_FG));
+  update_title = label(update_card, "Updating ADL Screen", &lv_font_montserrat_24, lv_color_hex(powerui::COLOR_FG));
   lv_obj_set_pos(update_title, px(90), px(28));
-  update_subtitle = label(update_card, "", &lv_font_montserrat_14, lv_color_hex(powerui::COLOR_MUTED));
-  lv_obj_set_pos(update_subtitle, px(90), px(56));
+  update_subtitle = label(update_card, "", &lv_font_montserrat_16, lv_color_hex(powerui::COLOR_MUTED));
+  lv_obj_set_pos(update_subtitle, px(90), px(60));
 
   update_rule = plain(update_card);
   lv_obj_set_size(update_rule, px(444), 1);
@@ -1449,8 +1449,8 @@ void SysInfoPanel::create_update_overlay() {
     update_marks[i] = plain(update_card);
     lv_obj_set_size(update_marks[i], px(24), px(24));
     lv_obj_set_pos(update_marks[i], px(34), px(110 + i * 38));
-    update_step_labels[i] = label(update_card, step_names[i], &lv_font_montserrat_16, lv_color_hex(powerui::COLOR_MUTED));
-    lv_obj_set_pos(update_step_labels[i], px(72), px(112 + i * 38));
+    update_step_labels[i] = label(update_card, step_names[i], &lv_font_montserrat_18, lv_color_hex(powerui::COLOR_MUTED));
+    lv_obj_set_pos(update_step_labels[i], px(72), px(111 + i * 38));
   }
 
   update_bar = lv_bar_create(update_card);
@@ -1464,11 +1464,14 @@ void SysInfoPanel::create_update_overlay() {
   lv_obj_set_style_radius(update_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
   lv_obj_set_style_radius(update_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
 
-  update_hint = label(update_card, "", &lv_font_montserrat_12, lv_color_hex(powerui::COLOR_MUTED));
-  lv_obj_set_pos(update_hint, px(28), px(262));
+  // Scritta sotto la barra durante l'aggiornamento: era a 12, troppo piccola.
+  update_hint = label(update_card, "", &lv_font_montserrat_16, lv_color_hex(powerui::COLOR_MUTED));
+  lv_obj_set_pos(update_hint, px(28), px(260));
+  lv_label_set_long_mode(update_hint, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(update_hint, px(444));
 
   // Message for the end states (error, nothing to update, restart needed).
-  update_phase = label(update_card, "", &lv_font_montserrat_14, lv_color_hex(powerui::COLOR_MUTED));
+  update_phase = label(update_card, "", &lv_font_montserrat_18, lv_color_hex(powerui::COLOR_MUTED));
   lv_label_set_long_mode(update_phase, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(update_phase, px(420));
   lv_obj_set_style_text_align(update_phase, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);

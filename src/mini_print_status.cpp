@@ -110,21 +110,24 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   state_badge = badge(cont, "Ferma", muted);
   lv_obj_add_flag(state_badge, LV_OBJ_FLAG_HIDDEN);
 
-  // Speed preset chip: soft green pill under the state badge.
+  // Tasto della velocita': grigio come gli altri tasti, con la freccetta, cosi' si capisce che si tocca.
   speed_chip = plain(cont);
   lv_obj_add_flag(speed_chip, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_size(speed_chip, LV_SIZE_CONTENT, px(28));
-  lv_obj_set_style_radius(speed_chip, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_ACCENT_BG), 0);
+  lv_obj_set_size(speed_chip, LV_SIZE_CONTENT, px(40));
+  lv_obj_set_style_radius(speed_chip, px(10), 0);
+  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_SECONDARY), 0);
   lv_obj_set_style_bg_opa(speed_chip, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_SECONDARY), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_PRESSED), LV_STATE_PRESSED);
   lv_obj_set_style_border_width(speed_chip, 1, 0);
-  lv_obj_set_style_border_color(speed_chip, lv_color_hex(COLOR_ACCENT), 0);
-  lv_obj_set_style_border_opa(speed_chip, LV_OPA_50, 0);
+  lv_obj_set_style_border_color(speed_chip, lv_color_hex(COLOR_WHITE), 0);
+  lv_obj_set_style_border_opa(speed_chip, LV_OPA_20, 0);
   lv_obj_set_style_pad_hor(speed_chip, px(12), 0);
+  lv_obj_set_style_pad_column(speed_chip, px(10), 0);
   lv_obj_set_flex_flow(speed_chip, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(speed_chip, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  speed_chip_label = label(speed_chip, "", &lv_font_montserrat_12, lv_color_hex(COLOR_ACCENT));
+  speed_chip_label = label(speed_chip, "", &lv_font_montserrat_16, fg);
+  lv_obj_t *speed_arrow = label(speed_chip, LV_SYMBOL_DOWN, &lv_font_montserrat_16, lv_color_hex(COLOR_ACCENT));
+  lv_obj_clear_flag(speed_arrow, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(speed_chip, &MiniPrintStatus::_handle_action, LV_EVENT_CLICKED, this);
   refresh_speed_chip();
 
@@ -273,7 +276,7 @@ void MiniPrintStatus::refresh_speed_chip() {
   }
   lv_label_set_text(speed_chip_label, fmt::format("{} {}%", name, speed_percent).c_str());
   lv_obj_update_layout(speed_chip);
-  lv_obj_align(speed_chip, LV_ALIGN_TOP_RIGHT, 0, px(58));
+  lv_obj_align(speed_chip, LV_ALIGN_TOP_RIGHT, 0, px(50));
 }
 
 void MiniPrintStatus::set_speed_action(std::function<void(int)> action) {

@@ -32,7 +32,7 @@ constexpr uint32_t COLOR_NEUTRAL = 0x3A3A3A;         // neutral cell of the bed 
 constexpr uint32_t COLOR_STEP_TODO = 0x404040;       // pending step dot of the update popup
 constexpr uint32_t COLOR_WHITE = 0xFFFFFF;           // borders (with opacity) and text on filled buttons
 constexpr uint32_t COLOR_BLACK = 0x000000;
-constexpr uint32_t COLOR_PREVIEW_BG = 0xBFC3CA;      // grigio chiaro dietro le anteprime: un pezzo nero sul nero non si vede
+constexpr uint32_t COLOR_PREVIEW_BG = 0x6B7078;      // grigio chiaro dietro le anteprime: un pezzo nero sul nero non si vede
 // Material palette colors kept for the generic Klipper prompt dialog, the TMC chart and the legacy dialogs.
 constexpr uint32_t COLOR_MAT_RED = 0xF44336;
 constexpr uint32_t COLOR_MAT_RED_DARK = 0xD32F2F;
