@@ -68,19 +68,19 @@
   "presentazione": {
     "media": [
       {
-        "alt": "Media di ADL_Screen",
+        "alt": "Home di ADL Screen con il grafico delle temperature",
         "didascalia": "",
         "fonte": {
-          "file_origine": "images/screenshots/01.png",
+          "file_origine": "images/screenshots/01-home-grafico.png",
           "nel_set_approvato": true,
           "origine": "set_approvato",
-          "percorso": "images/screenshots/01.png",
+          "percorso": "images/screenshots/01-home-grafico.png",
           "set_approvato_sha256": "432e4040501d81570ec521ef06de49b37359b6358b40ccfbffe7b2fb6435644b",
-          "sha256": "9d5c69f94db06975f9d19d46970e198fefd027e5d0b481684b126c07124817dd"
+          "sha256": "e39b4a843445bd999ac8c63925926abf922e492deb1993b795df0f249c57786c"
         },
         "motivo": "",
         "ordine": 10,
-        "percorso": "images/screenshots/01.png",
+        "percorso": "images/screenshots/01-home-grafico.png",
         "ruolo": "hero_ui",
         "stato": "confermato",
         "tipo": "image"
@@ -108,9 +108,9 @@
     ],
     "riferimenti_media": {
       "copertina": "",
-      "hero_ui": "images/screenshots/01.png",
+      "hero_ui": "images/screenshots/01-home-grafico.png",
       "icona": "images/product-icon.png",
-      "social": "images/screenshots/01.png"
+      "social": "images/screenshots/01-home-grafico.png"
     }
   },
   "prezzo": "",
