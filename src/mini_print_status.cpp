@@ -11,6 +11,7 @@ LV_IMG_DECLARE(pause_img);
 LV_IMG_DECLARE(resume);
 LV_IMG_DECLARE(cancel);
 LV_IMG_DECLARE(ui_icon_exclude);
+LV_IMG_DECLARE(ui_icon_gauge);
 
 namespace {
 constexpr int SPEED_PRESETS[3] = {50, 100, 125};
@@ -110,24 +111,25 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   state_badge = badge(cont, "Ferma", muted);
   lv_obj_add_flag(state_badge, LV_OBJ_FLAG_HIDDEN);
 
-  // Tasto della velocita': grigio come gli altri tasti, con la freccetta, cosi' si capisce che si tocca.
+  // Tasto della velocita': pillola verde come prima, ma grande e col tachimetro, cosi' si capisce cos'e'.
   speed_chip = plain(cont);
   lv_obj_add_flag(speed_chip, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_size(speed_chip, LV_SIZE_CONTENT, px(40));
-  lv_obj_set_style_radius(speed_chip, px(10), 0);
-  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_SECONDARY), 0);
+  lv_obj_set_style_radius(speed_chip, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_ACCENT_BG), 0);
   lv_obj_set_style_bg_opa(speed_chip, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_PRESSED), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(speed_chip, lv_color_hex(COLOR_SECONDARY), LV_STATE_PRESSED);
   lv_obj_set_style_border_width(speed_chip, 1, 0);
-  lv_obj_set_style_border_color(speed_chip, lv_color_hex(COLOR_WHITE), 0);
-  lv_obj_set_style_border_opa(speed_chip, LV_OPA_20, 0);
-  lv_obj_set_style_pad_hor(speed_chip, px(12), 0);
-  lv_obj_set_style_pad_column(speed_chip, px(10), 0);
+  lv_obj_set_style_border_color(speed_chip, lv_color_hex(COLOR_ACCENT), 0);
+  lv_obj_set_style_border_opa(speed_chip, LV_OPA_50, 0);
+  lv_obj_set_style_pad_left(speed_chip, px(14), 0);
+  lv_obj_set_style_pad_right(speed_chip, px(18), 0);
+  lv_obj_set_style_pad_column(speed_chip, px(8), 0);
   lv_obj_set_flex_flow(speed_chip, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(speed_chip, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  speed_chip_label = label(speed_chip, "", &lv_font_montserrat_16, fg);
-  lv_obj_t *speed_arrow = label(speed_chip, LV_SYMBOL_DOWN, &lv_font_montserrat_16, lv_color_hex(COLOR_ACCENT));
-  lv_obj_clear_flag(speed_arrow, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_t *speed_icon = icon(speed_chip, &ui_icon_gauge, 22, lv_color_hex(COLOR_ACCENT));
+  lv_obj_clear_flag(speed_icon, LV_OBJ_FLAG_CLICKABLE);  // il tocco sull'icona vale come tocco sul tasto
+  speed_chip_label = label(speed_chip, "", &lv_font_montserrat_16, lv_color_hex(COLOR_ACCENT));
   lv_obj_add_event_cb(speed_chip, &MiniPrintStatus::_handle_action, LV_EVENT_CLICKED, this);
   refresh_speed_chip();
 
