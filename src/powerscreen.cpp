@@ -11,6 +11,8 @@
 #include "state.h"
 #include "powerui.h"
 
+#include <time.h>
+
 PowerScreen *PowerScreen::instance = NULL;
 lv_style_t PowerScreen::style_container;
 lv_style_t PowerScreen::style_imgbtn_default;
@@ -246,19 +248,16 @@ void PowerScreen::save_calibration_coeff(lv_tc_coeff_t coeff) {
 }
 
 /*Set in lv_conf.h as `LV_TICK_CUSTOM_SYS_TIME_EXPR`*/
+// Millisecondi dall'avvio dello schermo, da un contatore che non salta quando cambia l'ora:
+// prima si usava l'orologio (gettimeofday), che all'accensione passa dal 2020 all'ora vera e
+// faceva credere a LVGL 6 anni senza tocchi, cosi' lo schermo si spegneva subito.
 uint32_t custom_tick_get(void) {
   static uint64_t start_ms = 0;
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  const uint64_t now_ms = static_cast<uint64_t>(now.tv_sec) * 1000 + static_cast<uint64_t>(now.tv_nsec) / 1000000;
   if (start_ms == 0) {
-    struct timeval tv_start;
-    gettimeofday(&tv_start, NULL);
-    start_ms = (tv_start.tv_sec * 1000000 + tv_start.tv_usec) / 1000;
+    start_ms = now_ms;
   }
-
-  struct timeval tv_now;
-  gettimeofday(&tv_now, NULL);
-  uint64_t now_ms;
-  now_ms = (tv_now.tv_sec * 1000000 + tv_now.tv_usec) / 1000;
-
-  uint32_t time_ms = now_ms - start_ms;
-  return time_ms;
+  return static_cast<uint32_t>(now_ms - start_ms);
 }
