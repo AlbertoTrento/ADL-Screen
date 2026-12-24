@@ -530,7 +530,9 @@ void MacrosPanel::apply_filter() {
   const std::string text = to_lower(lv_textarea_get_text(search));
   const bool show_hidden = lv_obj_has_state(show_hidden_switch, LV_STATE_CHECKED);
   for (const auto &item : macro_items) {
-    const bool matches = (text.empty() || to_lower(item->name()).find(text) != std::string::npos)
+    const bool matches = (text.empty()
+      || to_lower(item->name()).find(text) != std::string::npos
+      || to_lower(i18n::text(item->name())).find(text) != std::string::npos)
       && in_selected_group(item->name());
     item->update_visibility(matches, show_hidden);
   }
