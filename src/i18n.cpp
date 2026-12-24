@@ -63,6 +63,10 @@ std::string translate(const char *text) {
 
 namespace i18n {
 
+std::string text(const std::string &value) {
+  return translate(value.c_str());
+}
+
 void init(const std::string &code) {
   int lang = 0;
   for (int i = 0; i < 5; ++i) {

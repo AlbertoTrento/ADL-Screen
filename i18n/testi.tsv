@@ -623,3 +623,22 @@ G29	Misura mesh Creality	G29	G29	G29	G29
 SAVE_CONFIG	Salva configurazione e riavvia	SAVE_CONFIG	SAVE_CONFIG	SAVE_CONFIG	SAVE_CONFIG
 RESTART	Riavvia Klipper	RESTART	RESTART	RESTART	RESTART
 FIRMWARE_RESTART	Riavvia firmware	FIRMWARE_RESTART	FIRMWARE_RESTART	FIRMWARE_RESTART	FIRMWARE_RESTART
+Screw bed leveling	Livellamento con le viti	Screw bed leveling	Screw bed leveling	Screw bed leveling	Screw bed leveling
+Repeat measurement	Ripeti misura	Repeat measurement	Repeat measurement	Repeat measurement	Repeat measurement
+Measuring the screws. Wait for the results...	Misura delle viti in corso. Attendi i risultati...	Measuring the screws. Wait for the results...	Measuring the screws. Wait for the results...	Measuring the screws. Wait for the results...	Measuring the screws. Wait for the results...
+Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.	Giri della vite: 00:15 = un quarto; 00:30 = mezzo; 01:00 = un giro.	Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.	Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.	Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.	Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.
+Reference screw: do not turn	Vite di riferimento: non girare	Reference screw: do not turn	Reference screw: do not turn	Reference screw: do not turn	Reference screw: do not turn
+Adjustment unavailable	Regolazione non disponibile	Adjustment unavailable	Adjustment unavailable	Adjustment unavailable	Adjustment unavailable
+No adjustment needed	Non serve regolare	No adjustment needed	No adjustment needed	No adjustment needed	No adjustment needed
+Clockwise: 	Senso orario: 	Clockwise: 	Clockwise: 	Clockwise: 	Clockwise: 
+Counterclockwise: 	Senso antiorario: 	Counterclockwise: 	Counterclockwise: 	Counterclockwise: 	Counterclockwise: 
+Front left screw	Vite anteriore sinistra	Front left screw	Front left screw	Front left screw	Front left screw
+Front right screw	Vite anteriore destra	Front right screw	Front right screw	Front right screw	Front right screw
+Rear left screw	Vite posteriore sinistra	Rear left screw	Rear left screw	Rear left screw	Rear left screw
+Rear right screw	Vite posteriore destra	Rear right screw	Rear right screw	Rear right screw	Rear right screw
+Adjust the screws, then repeat the measurement.	Regola le viti, poi ripeti la misura.	Adjust the screws, then repeat the measurement.	Adjust the screws, then repeat the measurement.	Adjust the screws, then repeat the measurement.	Adjust the screws, then repeat the measurement.
+Measurement unavailable during printing or while disconnected.	Misura non disponibile durante la stampa o senza connessione.	Measurement unavailable during printing or while disconnected.	Measurement unavailable during printing or while disconnected.	Measurement unavailable during printing or while disconnected.	Measurement unavailable during printing or while disconnected.
+Printer disconnected: repeat the measurement when ready.	Stampante disconnessa: ripeti la misura quando e pronta.	Printer disconnected: repeat the measurement when ready.	Printer disconnected: repeat the measurement when ready.	Printer disconnected: repeat the measurement when ready.	Printer disconnected: repeat the measurement when ready.
+Unable to read screw results. Repeat the measurement.	Impossibile leggere i risultati. Ripeti la misura.	Unable to read screw results. Repeat the measurement.	Unable to read screw results. Repeat the measurement.	Unable to read screw results. Repeat the measurement.	Unable to read screw results. Repeat the measurement.
+No screw results received. Repeat the measurement.	Nessun risultato ricevuto. Ripeti la misura.	No screw results received. Repeat the measurement.	No screw results received. Repeat the measurement.	No screw results received. Repeat the measurement.	No screw results received. Repeat the measurement.
+Measurement failed	Misura non riuscita	Measurement failed	Measurement failed	Measurement failed	Measurement failed

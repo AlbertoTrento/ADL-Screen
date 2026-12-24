@@ -50,6 +50,16 @@ class MacrosPanel {
   void confirm_run(MacroItem &item);
   void run_or_open(MacroItem &item);
   void apply_filter();
+  void open_screws();
+  void measure_screws();
+  void show_screws_result(json &response);
+  void screws_error(const std::string &message);
+  lv_obj_t *screws_dialog = nullptr;
+  lv_obj_t *screws_status = nullptr;
+  lv_obj_t *screws_results = nullptr;
+  lv_obj_t *screws_repeat = nullptr;
+  bool screws_running = false;
+  unsigned screws_generation = 0;
   bool in_selected_group(const std::string &macro) const;
   void open_params(MacroItem &item);
   void open_options(MacroItem &item);

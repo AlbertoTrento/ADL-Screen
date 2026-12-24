@@ -1,6 +1,7 @@
 #include "macros_panel.h"
 #include "powerui.h"
 #include "state.h"
+#include "i18n.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
 
@@ -267,6 +268,9 @@ MacrosPanel::MacrosPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent)
 
 MacrosPanel::~MacrosPanel()
 {
+  if (screws_dialog != nullptr) {
+    lv_obj_del(screws_dialog);
+  }
   macro_items.clear();
   if (cont != NULL) {
     lv_obj_del(cont);
@@ -334,12 +338,168 @@ bool MacrosPanel::needs_confirmation(const std::string &name) {
 }
 
 void MacrosPanel::run_or_open(MacroItem &item) {
+  if (to_lower(item.name()) == "screws_calibration") {
+    open_screws();
+    return;
+  }
   if (item.params().empty()) {
     spdlog::trace("sending macro: {}", item.name());
     ws.gcode_script(item.name());
   } else {
     open_params(item);
   }
+}
+
+// La misura resta quella della macro: si leggono i risultati strutturati di Klipper.
+void MacrosPanel::open_screws() {
+  using namespace powerui;
+  if (screws_dialog == nullptr) {
+    screws_dialog = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(screws_dialog);
+    lv_obj_set_size(screws_dialog, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_style_bg_color(screws_dialog, lv_color_hex(COLOR_BG), 0);
+    lv_obj_set_style_bg_opa(screws_dialog, LV_OPA_COVER, 0);
+    lv_obj_set_style_pad_all(screws_dialog, px(14), 0);
+    lv_obj_set_style_pad_row(screws_dialog, px(10), 0);
+    lv_obj_set_flex_flow(screws_dialog, LV_FLEX_FLOW_COLUMN);
+    lv_obj_clear_flag(screws_dialog, LV_OBJ_FLAG_SCROLLABLE);
+    label(screws_dialog, "Screw bed leveling", &lv_font_montserrat_20, lv_color_hex(COLOR_FG));
+    screws_status = label(screws_dialog, "", &lv_font_montserrat_18, lv_color_hex(COLOR_MUTED));
+    lv_obj_set_width(screws_status, LV_PCT(100));
+    lv_label_set_long_mode(screws_status, LV_LABEL_LONG_WRAP);
+    lv_obj_t *list = lv_obj_create(screws_dialog);
+    lv_obj_set_width(list, LV_PCT(100));
+    lv_obj_set_flex_grow(list, 1);
+    lv_obj_set_style_bg_color(list, lv_color_hex(COLOR_CARD), 0);
+    lv_obj_set_style_border_width(list, 0, 0);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER);
+    screws_results = label(list, "", &lv_font_montserrat_20, lv_color_hex(COLOR_FG));
+    lv_obj_set_width(screws_results, LV_PCT(100));
+    lv_label_set_long_mode(screws_results, LV_LABEL_LONG_WRAP);
+    lv_obj_t *legend = label(screws_dialog, "Screw turns: 00:15 = quarter; 00:30 = half; 01:00 = full turn.",
+          &lv_font_montserrat_16, lv_color_hex(COLOR_MUTED));
+    lv_obj_set_width(legend, LV_PCT(100));
+    lv_label_set_long_mode(legend, LV_LABEL_LONG_WRAP);
+    lv_obj_t *buttons = plain(screws_dialog);
+    lv_obj_set_size(buttons, LV_PCT(100), px(46));
+    lv_obj_set_flex_flow(buttons, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(buttons, px(10), 0);
+    screws_repeat = action_button(buttons, nullptr, "Repeat measurement", ActionKind::Primary,
+      0, 0, 300, 44, [](lv_event_t *e) {
+        static_cast<MacrosPanel *>(e->user_data)->measure_screws();
+      }, this);
+    lv_obj_set_flex_grow(screws_repeat, 1);
+    lv_obj_t *close = action_button(buttons, nullptr, "Close", ActionKind::Outline,
+      0, 0, 130, 44, [](lv_event_t *e) {
+        auto *panel = static_cast<MacrosPanel *>(e->user_data);
+        // Chiudere la finestra non interrompe la misura in corso.
+        lv_obj_add_flag(panel->screws_dialog, LV_OBJ_FLAG_HIDDEN);
+      }, this);
+    lv_obj_set_flex_grow(close, 1);
+    for (const char *method : {"notify_klippy_disconnected", "notify_klippy_shutdown"}) {
+      ws.register_method_callback(method, "ScrewsDialog", [this](json &) {
+        std::lock_guard<std::mutex> lock(lv_lock);
+        if (screws_running) {
+          ++screws_generation;
+          screws_error("Printer disconnected: repeat the measurement when ready.");
+        }
+      });
+    }
+  }
+  lv_obj_clear_flag(screws_dialog, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_move_foreground(screws_dialog);
+  if (!screws_running) {
+    measure_screws();
+  }
+}
+
+void MacrosPanel::screws_error(const std::string &message) {
+  screws_running = false;
+  lv_label_set_text(screws_status, message.c_str());
+  lv_obj_clear_state(screws_repeat, LV_STATE_DISABLED);
+}
+
+void MacrosPanel::measure_screws() {
+  if (screws_running) {
+    return;
+  }
+  auto &state = State::get_instance()->get_data("/printer_state/print_stats/state"_json_pointer);
+  if (!state.is_string() || state == "printing" || state == "paused") {
+    screws_error("Measurement unavailable during printing or while disconnected.");
+    return;
+  }
+  screws_running = true;
+  const unsigned generation = ++screws_generation;
+  lv_obj_add_state(screws_repeat, LV_STATE_DISABLED);
+  lv_label_set_text(screws_results, "");
+  lv_label_set_text(screws_status, "Measuring the screws. Wait for the results...");
+  ws.send_jsonrpc("printer.gcode.script", json{{"script", "SCREWS_CALIBRATION"}},
+    [this, generation](json &reply) {
+      std::lock_guard<std::mutex> lock(lv_lock);
+      if (generation != screws_generation) { return; }
+      if (reply.contains("error")) {
+        const std::string message = reply["error"].value("message", std::string("Measurement failed"));
+        screws_error(message);
+        return;
+      }
+      ws.send_jsonrpc("printer.objects.query",
+        json{{"objects", {{"screws_tilt_adjust", nullptr}, {"configfile", json::array({"config"})}}}},
+        [this, generation](json &result) {
+          std::lock_guard<std::mutex> lock(lv_lock);
+          if (generation == screws_generation) { show_screws_result(result); }
+        });
+    });
+}
+
+void MacrosPanel::show_screws_result(json &response) {
+  if (response.contains("error") || !response.contains("result")
+      || !response["result"].contains("status")) {
+    screws_error("Unable to read screw results. Repeat the measurement.");
+    return;
+  }
+  const auto &status = response["result"]["status"];
+  if (!status.contains("screws_tilt_adjust")
+      || !status["screws_tilt_adjust"].contains("results")
+      || !status["screws_tilt_adjust"]["results"].is_object()
+      || status["screws_tilt_adjust"]["results"].empty()) {
+    screws_error("No screw results received. Repeat the measurement.");
+    return;
+  }
+  json config = json::object();
+  if (status.contains("configfile") && status["configfile"].contains("config")) {
+    config = status["configfile"]["config"].value("screws_tilt_adjust", json::object());
+  }
+  std::string text;
+  for (const auto &entry : status["screws_tilt_adjust"]["results"].items()) {
+    const auto &result = entry.value();
+    if (!result.is_object()) { continue; }
+    std::string name = config.value(entry.key() + "_name", entry.key());
+    // I nomi personalizzati restano visibili; quelli standard sono tradotti.
+    if (name == "front left screw") { name = "Front left screw"; }
+    else if (name == "front right screw") { name = "Front right screw"; }
+    else if (name == "rear left screw") { name = "Rear left screw"; }
+    else if (name == "rear right screw") { name = "Rear right screw"; }
+    // Traduciamo i frammenti prima di comporre il riepilogo.
+    if (!text.empty()) { text += "\n\n"; }
+    text += i18n::text(name) + "\n";
+    if (result.value("is_base", false)) {
+      text += i18n::text("Reference screw: do not turn");
+    } else {
+      const std::string amount = result.value("adjust", std::string(""));
+      if (amount.empty()) {
+        text += i18n::text("Adjustment unavailable");
+      } else if (amount == "00:00") {
+        text += i18n::text("No adjustment needed");
+      } else {
+        text += i18n::text(result.value("sign", std::string("")) == "CW" ? "Clockwise: " : "Counterclockwise: ");
+        text += amount;
+      }
+    }
+  }
+  lv_label_set_text(screws_results, text.c_str());
+  screws_running = false;
+  lv_obj_clear_state(screws_repeat, LV_STATE_DISABLED);
+  lv_label_set_text(screws_status, "Adjust the screws, then repeat the measurement.");
 }
 
 void MacrosPanel::confirm_run(MacroItem &item) {
