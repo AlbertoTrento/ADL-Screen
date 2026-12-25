@@ -995,6 +995,7 @@ void MainPanel::apply_home_layout(bool with_cfs) {
 }
 
 void MainPanel::update_cfs() {
+  extruder_panel.set_cfs_state(box_cache);
   cfs::State next = cfs::parse(box_cache);
   const bool connection_changed = next.connected != cfs_state.connected || !home_layout_ready;
   const bool changed = !cfs::same(next, cfs_state);

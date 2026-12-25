@@ -2,6 +2,7 @@
 #include "powerui.h"
 #include "state.h"
 #include "config.h"
+#include "cfs_model.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
 
@@ -374,11 +375,20 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
       ws.gcode_script(fmt::format("M109 S{}\nM83\nG1 E-{} F{}", temp, len, std::stoi(speed) * 60));
     }
 
+    // Non confondere un CFS scollegato con la scelta esplicita della bobina esterna.
+    const bool cfs_attivo = cfs_box.is_object() && cfs_box.contains("enable") &&
+        (cfs_box["enable"] == 1 || cfs_box["enable"] == true || cfs_box["enable"] == "1");
+    const cfs::State stato_cfs = cfs::parse(cfs_box);
+    if ((btn == load_btn.get_container() || btn == unload_btn.get_container()) &&
+        cfs_attivo && !stato_cfs.connected) {
+      powerui::choice_dialog("CFS non collegato", {"Controlla il collegamento del CFS"}, [](int) {});
+      return;
+    }
+
     if (btn == unload_btn.get_container() && !unloading) {
-      // Prima l'home se serve (durante l'home l'ugello scende a 140 gradi), poi scalda e usa la macro
-      // del Power Script per la bobina esterna: va alla taglierina, taglia e ritira 100 mm. Alla fine spegne l'ugello.
-      const std::string unload_script =
-          fmt::format("IF_NEED_HOME\nM109 S{}\nPS_NOCFS_UNLOAD_FILAMENT\nM104 S0", temp);
+      // Il CFS deve riavvolgere il filamento: la macro NOCFS serve solo alla bobina esterna.
+      const std::string unload_script = fmt::format("IF_NEED_HOME\nM109 S{}\n{}\nM104 S0", temp,
+          cfs_attivo ? "BOX_QUIT_MATERIAL" : "PS_NOCFS_UNLOAD_FILAMENT");
       set_unloading(true);
       ws.send_jsonrpc("printer.gcode.script", json{{"script", unload_script}}, [this](json &j) {
         if (j.contains("error")) {
@@ -394,6 +404,25 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
     }
 
     if (btn == load_btn.get_container()) {
+      if (cfs_attivo) {
+        std::vector<std::string> slot;
+        for (int i = 0; i < 4; ++i) {
+          slot.push_back(fmt::format("Slot {} - {}", static_cast<char>('A' + i), stato_cfs.slots[i].name));
+        }
+        powerui::choice_dialog("Carica dal CFS", slot, [this, stato_cfs](int scelta) {
+          // La finestra puo' restare aperta: ricontrolla stampa e CFS prima di inviare il comando.
+          auto &stampa = State::get_instance()->get_data("/printer_state/print_stats/state"_json_pointer);
+          const cfs::State attuale = cfs::parse(cfs_box);
+          if (scelta < 0 || scelta >= 4 || stampa == "printing" || !attuale.connected ||
+              attuale.box != stato_cfs.box || !cfs_box.contains("enable") ||
+              !(cfs_box["enable"] == 1 || cfs_box["enable"] == true || cfs_box["enable"] == "1")) {
+            return;
+          }
+          // Il comando T del firmware gestisce cambio, alimentazione e spurgo del CFS.
+          ws.gcode_script(fmt::format("IF_NEED_HOME\nT{}", (attuale.box - 1) * 4 + scelta));
+        }, stato_cfs.active);
+        return;
+      }
       const std::string load_script = fmt::format("_CARICA_BOBINA_ESTERNA TEMP={}", temp);
       if (KUtils::is_homed()) {
         ws.gcode_script(load_script);

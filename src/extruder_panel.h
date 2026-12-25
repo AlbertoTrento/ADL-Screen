@@ -18,6 +18,7 @@ class ExtruderPanel : public NotifyConsumer {
   ~ExtruderPanel();
 
   void foreground();
+  void set_cfs_state(const json &box) { cfs_box = box; }
   void consume(json &j);
   void handle_callback(lv_event_t *e);
   void update_clock();
@@ -35,6 +36,7 @@ class ExtruderPanel : public NotifyConsumer {
 
  private:
   std::function<void()> manual_change_opener;
+  json cfs_box;  // Stato completo del CFS, compresa la scelta bobina esterna (enable=0).
   KWebSocketClient &ws;
   lv_obj_t *panel_cont;
   lv_obj_t *title_bar;
