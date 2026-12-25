@@ -14,6 +14,8 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
+#include <utility>
 
 class PrintStatusPanel : public NotifyConsumer {
  public:
@@ -138,6 +140,11 @@ class PrintStatusPanel : public NotifyConsumer {
 
   /* json &metadata; */
   uint32_t estimated_time_s;
+  // M73 R: byte dopo il comando e secondi rimanenti indicati dallo slicer.
+  // L'indice viene letto una sola volta per file e non contiene i movimenti del G-code.
+  std::string remaining_gcode_file;
+  std::vector<std::pair<uint64_t, uint32_t>> remaining_gcode_times;
+  void load_remaining_gcode_times(const std::string &filename);
   // Byte del G-code vero (dopo l'intestazione e le miniature) e primo punto misurato della stampa:
   // il tempo rimanente si calcola dal ritmo reale da quel punto in poi, senza il riscaldamento.
   uint64_t gcode_start_byte = 0;

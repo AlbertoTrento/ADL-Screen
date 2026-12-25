@@ -8,6 +8,10 @@
 #include "spdlog/spdlog.h"
 
 #include <cmath>
+#include <fstream>
+#include <sstream>
+#include <cstdlib>
+#include <limits>
 
 
 LV_IMG_DECLARE(ui_icon_pause);
@@ -587,6 +591,8 @@ void PrintStatusPanel::reset() {
   elapsed.update_label("0s");
   time_left.update_label("...");
   estimated_time_s = 0;
+  remaining_gcode_file.clear();
+  remaining_gcode_times.clear();
   gcode_start_byte = 0;
   gcode_end_byte = 0;
   first_progress = -1.0;
@@ -715,7 +721,48 @@ void PrintStatusPanel::populate() {
   update_layers(print_info);
 }
 
+void PrintStatusPanel::load_remaining_gcode_times(const std::string &filename) {
+  // Il programma gira sulla stampante: legge il file locale, senza scaricarlo via Moonraker.
+  // Non permettere che il nome esca dalla cartella dei G-code.
+  if (filename.empty() || filename.front() == '/' || filename.find("..") != std::string::npos) {
+    return;
+  }
+  std::ifstream file("/usr/data/printer_data/gcodes/" + filename, std::ios::binary);
+  std::vector<std::pair<uint64_t, uint32_t>> times;
+  std::string line;
+  uint64_t position = 0;
+  while (std::getline(file, line)) {
+    position += line.size() + 1;
+    const auto start = line.find_first_not_of(" \t");
+    if (start == std::string::npos || line.compare(start, 3, "M73") != 0 ||
+        start + 3 >= line.size() || (line[start + 3] != ' ' && line[start + 3] != '\t')) {
+      continue;
+    }
+    std::istringstream parameters(line.substr(start + 3));
+    std::string parameter;
+    while (parameters >> parameter) {
+      if (parameter.front() == ';') break;
+      if (parameter.front() != 'R' || parameter.size() < 2) continue;
+      char *end = nullptr;
+      const double minutes = std::strtod(parameter.c_str() + 1, &end);
+      if (*end == '\0' && std::isfinite(minutes) && minutes >= 0.0 &&
+          minutes <= static_cast<double>(std::numeric_limits<int32_t>::max()) / 60.0) {
+        times.emplace_back(position, static_cast<uint32_t>(minutes * 60.0));
+      }
+    }
+  }
+  std::lock_guard<std::mutex> lock(lv_lock);
+  // Una risposta vecchia non deve cambiare il tempo della stampa successiva.
+  auto &active = State::get_instance()->get_data("/printer_state/print_stats/filename"_json_pointer);
+  if (!active.is_string() || active.template get<std::string>() != filename) return;
+  remaining_gcode_file = filename;
+  remaining_gcode_times = std::move(times);
+}
+
 void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
+  if (remaining_gcode_file != gcode_file) {
+    load_remaining_gcode_times(gcode_file);
+  }
   auto eta = j["/result/estimated_time"_json_pointer];
   if (!eta.is_null()) {
     estimated_time_s = static_cast<uint32_t>(eta.template get<float>());
@@ -1114,17 +1161,29 @@ double PrintStatusPanel::job_progress() {
 }
 
 void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
-    // Tempo rimanente. All'inizio vale la stima di Orca; poi conta il ritmo vero della stampa: quanto
-    // avanzamento e' stato fatto nel tempo passato da quando la stampa muove davvero (escluso il riscaldamento).
-    // L'avanzamento e' la percentuale a tempo scritta da Orca (M73); solo i file senza M73 usano i byte letti,
-    // che sbagliano quando il file ha parti fitte e parti rade (es. Gridfinity: 24% di byte al 42% del tempo).
+    // Tempo rimanente: prima i minuti M73 R gia' raggiunti nel file.
+    // Solo se mancano, conserva la stima precedente da percentuale e ritmo della stampa.
     int32_t remaining = static_cast<int32_t>(estimated_time_s) - static_cast<int32_t>(time_passed);
     const double progress = job_progress();
     if (slicer_progress && estimated_time_s > 0) {
       remaining = static_cast<int32_t>(static_cast<double>(estimated_time_s) * (1.0 - progress));
     }
+    bool remaining_from_gcode = false;
+    auto *state = State::get_instance();
+    auto &filename = state->get_data("/printer_state/print_stats/filename"_json_pointer);
+    auto &position = state->get_data("/printer_state/virtual_sdcard/file_position"_json_pointer);
+    if (filename.is_string() && filename.template get<std::string>() == remaining_gcode_file && position.is_number()) {
+      const uint64_t current_position = position.template get<uint64_t>();
+      auto point = std::upper_bound(remaining_gcode_times.begin(), remaining_gcode_times.end(), current_position,
+          [](uint64_t byte, const std::pair<uint64_t, uint32_t> &entry) { return byte < entry.first; });
+      if (point != remaining_gcode_times.begin()) {
+        remaining = static_cast<int32_t>((--point)->second);
+        remaining_from_gcode = true;
+      }
+    }
     if (first_progress < 0.0 && progress >= 0.005) { first_progress = progress; first_passed = time_passed; }
-    if (first_progress >= 0.0 && progress < 1.0) {
+    // M73 R conosce pareti, ponti e superfici dei layer successivi: il ritmo passato non lo sostituisce.
+    if (!remaining_from_gcode && first_progress >= 0.0 && progress < 1.0) {
       const double done = progress - first_progress;
       const double spent = static_cast<double>(time_passed) - first_passed;
       if (done >= 0.01 && spent >= 60.0) {
