@@ -144,6 +144,8 @@ class PrintStatusPanel : public NotifyConsumer {
   // L'indice viene letto una sola volta per file e non contiene i movimenti del G-code.
   std::string remaining_gcode_file;
   std::vector<std::pair<uint64_t, uint32_t>> remaining_gcode_times;
+  // Posizioni dei cambi layer reali: indipendenti dalla quota Z e dagli Z-hop.
+  std::vector<uint64_t> gcode_layer_positions;
   void load_remaining_gcode_times(const std::string &filename);
   // Byte del G-code vero (dopo l'intestazione e le miniature) e primo punto misurato della stampa:
   // il tempo rimanente si calcola dal ritmo reale da quel punto in poi, senza il riscaldamento.

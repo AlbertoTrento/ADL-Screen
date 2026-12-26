@@ -593,6 +593,7 @@ void PrintStatusPanel::reset() {
   estimated_time_s = 0;
   remaining_gcode_file.clear();
   remaining_gcode_times.clear();
+  gcode_layer_positions.clear();
   gcode_start_byte = 0;
   gcode_end_byte = 0;
   first_progress = -1.0;
@@ -729,11 +730,16 @@ void PrintStatusPanel::load_remaining_gcode_times(const std::string &filename) {
   }
   std::ifstream file("/usr/data/printer_data/gcodes/" + filename, std::ios::binary);
   std::vector<std::pair<uint64_t, uint32_t>> times;
+  std::vector<uint64_t> layer_positions;
   std::string line;
   uint64_t position = 0;
   while (std::getline(file, line)) {
     position += line.size() + 1;
     const auto start = line.find_first_not_of(" \t");
+    if (start != std::string::npos && line.compare(start, 13, ";LAYER_CHANGE") == 0 &&
+        (start + 13 == line.size() || line[start + 13] == '\r')) {
+      layer_positions.push_back(position);
+    }
     if (start == std::string::npos || line.compare(start, 3, "M73") != 0 ||
         start + 3 >= line.size() || (line[start + 3] != ' ' && line[start + 3] != '\t')) {
       continue;
@@ -757,6 +763,7 @@ void PrintStatusPanel::load_remaining_gcode_times(const std::string &filename) {
   if (!active.is_string() || active.template get<std::string>() != filename) return;
   remaining_gcode_file = filename;
   remaining_gcode_times = std::move(times);
+  gcode_layer_positions = std::move(layer_positions);
 }
 
 void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
@@ -1240,6 +1247,15 @@ int PrintStatusPanel::max_layer(json &info) {
 }
 
 int PrintStatusPanel::current_layer(json &info) {
+  auto *state = State::get_instance();
+  auto &filename = state->get_data("/printer_state/print_stats/filename"_json_pointer);
+  auto &position = state->get_data("/printer_state/virtual_sdcard/file_position"_json_pointer);
+  if (!gcode_layer_positions.empty() && filename.is_string() &&
+      filename.template get<std::string>() == remaining_gcode_file && position.is_number()) {
+    // Conta soltanto i cambi layer gia' letti dal file, senza interpretare gli spostamenti Z.
+    return static_cast<int>(std::upper_bound(gcode_layer_positions.begin(), gcode_layer_positions.end(),
+                                            position.template get<uint64_t>()) - gcode_layer_positions.begin());
+  }
   if (!info.is_null()) {
     auto v = info["/current_layer"_json_pointer];
     if (!v.is_null()) {
