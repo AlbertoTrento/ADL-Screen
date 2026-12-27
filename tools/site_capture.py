@@ -274,6 +274,7 @@ def capture(executable):
         directory = Path(temporary)
         ack = directory / 'ack.txt'
         environment = dict(os.environ, GITCODE_AUTOSHOT='1', GITCODE_AUTOSHOT_ACK=str(ack))
+        environment.update({str(key): str(value) for key, value in config.get('environment', {}).items()})
         process = subprocess.Popen([str(binary), *command[1:]], cwd=ROOT, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         files, markers, finished = [], set(), False
         started = last = time.monotonic()
@@ -329,6 +330,47 @@ def capture(executable):
         publish(files, fingerprint, binary)
 
 
+def refresh_media(site, names, approval_hash):
+    presentation = site.get('presentazione')
+    if isinstance(presentation, dict):
+        media = []
+        for item in presentation.get('media', []):
+            path = str(item.get('percorso', ''))
+            if not path.startswith('images/screenshots/'):
+                media.append(item)
+                continue
+            if item.get('stato') == 'obsoleto' or item.get('motivo') == 'non_approvato':
+                continue
+            if item.get('ruolo') == 'hero_ui':
+                path = names[0]
+                item['alt'] = 'Interfaccia del software'
+                item['didascalia'] = ''
+            if path not in names:
+                continue
+            item['percorso'] = path
+            item['fonte'] = dict(item.get('fonte', {}), origine='set_approvato', file_origine=path,
+                                 percorso=path, nel_set_approvato=True, set_approvato_sha256=approval_hash,
+                                 sha256=hashlib.sha256((ROOT / path).read_bytes()).hexdigest())
+            media.append(item)
+        if 'media' in presentation:
+            presentation['media'] = media
+        for key, path in presentation.get('riferimenti_media', {}).items():
+            if isinstance(path, str) and path.startswith('images/screenshots/'):
+                presentation['riferimenti_media'][key] = names[0]
+    # Anche la documentazione incorporata può contenere la vecchia galleria.
+    def update(value):
+        if isinstance(value, str):
+            return re.sub(r'(^## (?:Schermate|Screenshots?)\b[^\n]*\n).*?(?=^## |\Z)',
+                          lambda m: m[1] + '\n' + '\n\n'.join(f'![Schermata {i}]({name})' for i, name in enumerate(names, 1)) + '\n\n',
+                          value, flags=re.M | re.S | re.I)
+        if isinstance(value, dict):
+            return {key: update(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [update(item) for item in value]
+        return value
+    return update(site)
+
+
 def publish(files, fingerprint, binary=None, context=None):
     chosen = review(files)
     previous = read_json(ROOT / 'sito.json', {})
@@ -359,18 +401,19 @@ def publish(files, fingerprint, binary=None, context=None):
     site['screenshot'], site['copertina'] = names, cover
     if version():
         site['versione'] = version()
-    (ROOT / 'sito.json').write_text(json.dumps(site, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     readme = ROOT / 'README.md'
     if readme.is_file():
         text = readme.read_text(encoding='utf-8-sig')
         section = '## Schermate\n\n' + '\n\n'.join(f'![Schermata {i}]({name})' for i, name in enumerate(names, 1)) + '\n\n'
         updated, count = re.subn(r'^## (?:Schermate|Screenshots?)\b[^\n]*\n.*?(?=^## |\Z)', lambda _: section, text, count=1, flags=re.M | re.S | re.I)
         if count:
-            readme.write_text(updated, encoding='utf-8')
+            readme.write_text(updated.rstrip() + '\n', encoding='utf-8')
     paths = [cover, *names]
     hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in paths}
     approved = int(time.time() * 1000)
     (ROOT / 'images/screenshots-approved.json').write_text(json.dumps({'schema': 1, 'approved_at': approved, 'order': [Path(name).name for name in names], 'cover': cover, 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
+    site = refresh_media(site, names, hashlib.sha256((ROOT / 'images/screenshots-approved.json').read_bytes()).hexdigest())
+    (ROOT / 'sito.json').write_text(json.dumps(site, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     STAMP.write_text(json.dumps({'schema': 1, 'version': version(), 'source_commit': git('rev-parse', 'HEAD'), 'source_fingerprint': fingerprint, 'captured_at': approved, 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest() if binary else None, 'capture_context': context, 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
     print(f'{len(names)} schermate approvate per la versione {version()}. Includere images/ e sito.json nel commit della release.')
 

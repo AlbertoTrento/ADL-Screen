@@ -68,19 +68,19 @@
   "presentazione": {
     "media": [
       {
-        "alt": "Home di ADL Screen con il grafico delle temperature",
+        "alt": "Interfaccia del software",
         "didascalia": "",
         "fonte": {
-          "file_origine": "images/screenshots/01-home-grafico.png",
+          "file_origine": "images/screenshots/01.png",
           "nel_set_approvato": true,
           "origine": "set_approvato",
-          "percorso": "images/screenshots/01-home-grafico.png",
-          "set_approvato_sha256": "432e4040501d81570ec521ef06de49b37359b6358b40ccfbffe7b2fb6435644b",
-          "sha256": "e39b4a843445bd999ac8c63925926abf922e492deb1993b795df0f249c57786c"
+          "percorso": "images/screenshots/01.png",
+          "set_approvato_sha256": "7f9b793c7535db0c93cff59c5e3958eb11dcb0d84160f6deb690336b61786877",
+          "sha256": "5c7899b028fc018e2459fff5b1a9551b3de55d11e6b4fc3dc8c4228ee587adb6"
         },
         "motivo": "",
         "ordine": 10,
-        "percorso": "images/screenshots/01-home-grafico.png",
+        "percorso": "images/screenshots/01.png",
         "ruolo": "hero_ui",
         "stato": "confermato",
         "tipo": "image"
@@ -108,9 +108,9 @@
     ],
     "riferimenti_media": {
       "copertina": "",
-      "hero_ui": "images/screenshots/01-home-grafico.png",
+      "hero_ui": "images/screenshots/01.png",
       "icona": "images/product-icon.png",
-      "social": "images/screenshots/01-home-grafico.png"
+      "social": "images/screenshots/01.png"
     }
   },
   "prezzo": "",
