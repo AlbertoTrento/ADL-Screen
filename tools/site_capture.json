@@ -1,5 +1,7 @@
 {
   "schema": 1,
-  "timeout_seconds": 300,
-  "blocked_reason": "La cattura richiede la stampante o il display con il software corrente e una procedura esterna specifica del dispositivo."
+  "external_capture": {
+    "adapter": "k1c-display",
+    "host": "192.168.68.71"
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.37.16",
+  "source_commit": "a92d984a6f1a4d4e982e9fef40adbcab42e90d3e",
+  "source_fingerprint": "f30ce8818c56191fa1108e416be0da2d77467051cd584ae0dd6cb789780c1207",
+  "captured_at": 1798373453790,
+  "binary_sha256": null,
+  "capture_context": {
+    "adapter": "k1c-display",
+    "release_ref": "v0.37.16-nightly.20261227.103338Z",
+    "binary_sha256": "82fd43e037ac140fd02ebf2323a1abfd84cc1de154cd5a60f8cf871c7460aa8f"
+  },
+  "hashes": {
+    "images/cover.png": "5c7899b028fc018e2459fff5b1a9551b3de55d11e6b4fc3dc8c4228ee587adb6",
+    "images/screenshots/01.png": "5c7899b028fc018e2459fff5b1a9551b3de55d11e6b4fc3dc8c4228ee587adb6"
+  }
+}

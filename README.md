@@ -170,53 +170,7 @@ La procedura ripristina schermo e servizi Creality. Dopo la rimozione è consigl
 
 ## Schermate
 
-### Home e stampa
-
-| | |
-| --- | --- |
-| ![Home con il grafico delle temperature](images/screenshots/01-home-grafico.png)<br>Home con il grafico delle temperature | ![Home con la stampa in corso](images/screenshots/02-home-stampa.png)<br>Home con la stampa in corso |
-| ![Impostazione della temperatura](images/screenshots/03-home-temperatura.png)<br>Impostazione della temperatura | ![Avvio della stampa: mesh, spurgo e filamento](images/screenshots/33-avvia-stampa.png)<br>Avvio della stampa: mesh, spurgo e filamento |
-| ![Stato stampa](images/screenshots/04-stato-stampa.png)<br>Stato stampa | ![Stato stampa durante la stampa](images/screenshots/34-stato-stampa-in-stampa.png)<br>Stato stampa durante la stampa |
-
-### Controlli
-
-| | |
-| --- | --- |
-| ![Movimento](images/screenshots/05-movimento.png)<br>Movimento | ![Filamento](images/screenshots/06-filamento.png)<br>Filamento |
-| ![Ventole accese](images/screenshots/07-ventole.png)<br>Ventole accese | ![Ventole spente](images/screenshots/08-ventole-spente.png)<br>Ventole spente |
-
-### File
-
-| | |
-| --- | --- |
-| ![File sulla stampante](images/screenshots/09-file-locale.png)<br>File sulla stampante | ![Storico delle stampe](images/screenshots/10-file-storico.png)<br>Storico delle stampe |
-
-### CFS
-
-| | |
-| --- | --- |
-| ![CFS: slot e bobina esterna](images/screenshots/11-cfs.png)<br>CFS: slot e bobina esterna | ![Modifica di uno slot](images/screenshots/12-cfs-modifica-slot.png)<br>Modifica di uno slot |
-| ![Colore personalizzato](images/screenshots/13-cfs-colore-personalizzato.png)<br>Colore personalizzato |  |
-
-### Calibrazioni
-
-| | |
-| --- | --- |
-| ![Calibrazioni](images/screenshots/14-calibrazioni.png)<br>Calibrazioni | ![Mesh del piatto](images/screenshots/15-mesh-piatto.png)<br>Mesh del piatto |
-| ![Regolazione fine](images/screenshots/16-regolazione-fine.png)<br>Regolazione fine | ![Input shaper](images/screenshots/17-input-shaper.png)<br>Input shaper |
-| ![Cinghie](images/screenshots/18-cinghie.png)<br>Cinghie | ![Limiti](images/screenshots/19-limiti.png)<br>Limiti |
-| ![Stato driver TMC](images/screenshots/20-tmc-spento.png)<br>Stato driver TMC | ![Stato driver TMC: un motore](images/screenshots/21-tmc-motore.png)<br>Stato driver TMC: un motore |
-| ![Stato driver TMC: regolazioni avanzate](images/screenshots/22-tmc-regolazioni.png)<br>Stato driver TMC: regolazioni avanzate | ![Console](images/screenshots/23-console.png)<br>Console |
-| ![Taratura PID](images/screenshots/24-taratura-pid.png)<br>Taratura PID | ![Pulizia ugello](images/screenshots/25-pulizia-ugello.png)<br>Pulizia ugello |
-
-### Impostazioni
-
-| | |
-| --- | --- |
-| ![Impostazioni](images/screenshots/26-impostazioni.png)<br>Impostazioni | ![Macro](images/screenshots/27-macro.png)<br>Macro |
-| ![Wi-Fi](images/screenshots/28-wifi.png)<br>Wi-Fi | ![Sistema](images/screenshots/29-sistema.png)<br>Sistema |
-| ![Lingua](images/screenshots/30-lingua.png)<br>Lingua | ![Aggiornamenti](images/screenshots/31-aggiornamenti.png)<br>Aggiornamenti |
-| ![Riavvio](images/screenshots/32-riavvia.png)<br>Riavvio |  |
+![Schermata 1](images/screenshots/01.png)
 
 ## Crediti e licenze
 

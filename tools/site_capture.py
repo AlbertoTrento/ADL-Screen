@@ -18,7 +18,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 STAMP = ROOT / 'images/screenshots-release.json'
 CONFIG = ROOT / 'tools/site_capture.json'
-EXTENSIONS = {'.rs', '.js', '.ts', '.tsx', '.jsx', '.svelte', '.html', '.css', '.scss', '.qml', '.ui', '.py', '.json'}
+EXTENSIONS = {'.rs', '.js', '.ts', '.tsx', '.jsx', '.svelte', '.html', '.css', '.scss', '.qml', '.ui', '.py', '.json', '.c', '.cpp', '.h', '.hpp', '.sh'}
 SKIP = {'sito.json', 'adl.json', 'package-lock.json', 'Cargo.lock'}
 
 
@@ -35,7 +35,7 @@ def read_json(path, default=None):
 
 def source_file(name):
     return (Path(name).suffix.lower() in EXTENSIONS and Path(name).name not in SKIP
-            and not name.startswith(('tools/', 'images/', '.github/', 'docs/')))
+            and not name.startswith(('tools/', 'images/', '.github/', 'docs/', 'target/')))
 
 
 def source_state():
@@ -65,6 +65,11 @@ def version():
             value = match[1] if match else None
         if value:
             return value
+    if (ROOT / 'VERSION').is_file():
+        return (ROOT / 'VERSION').read_text().strip()
+    if (ROOT / 'cfs.py').is_file():
+        found = re.search(r'^# version = "([^"]+)"', (ROOT / 'cfs.py').read_text(encoding='utf-8'), re.M)
+        if found: return found[1]
     return str(read_json(ROOT / 'sito.json', {}).get('versione') or '')
 
 
@@ -140,7 +145,7 @@ def launch_command(executable):
     return [str(candidates[0])], config
 
 
-def capture_window(hwnd, destination):
+def capture_window(hwnd, destination, minimum=(320, 200)):
     user, gdi = ctypes.windll.user32, ctypes.windll.gdi32
     user.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     user.GetDC.argtypes = [wintypes.HWND]
@@ -159,7 +164,7 @@ def capture_window(hwnd, destination):
     if not user.GetClientRect(hwnd, ctypes.byref(rectangle)):
         raise RuntimeError('Area della finestra non leggibile')
     width, height = rectangle.right, rectangle.bottom
-    if width < 320 or height < 200 or width * height > 40_000_000:
+    if width < minimum[0] or height < minimum[1] or width * height > 40_000_000:
         raise RuntimeError('Misure della finestra non valide')
     header = struct.pack('<IiiHHIIiiII', 40, width, -height, 1, 32, 0, width * height * 4, 0, 0, 0, 0)
     info = ctypes.create_string_buffer(header + b'\0' * 12)
@@ -210,7 +215,8 @@ def review(files):
     photos = []
     for i, file in enumerate(files):
         image = tk.PhotoImage(file=str(file))
-        image = image.subsample(max(1, (image.width() + 419) // 420), max(1, (image.height() + 279) // 280))
+        scale = max(1, (image.width() + 419) // 420, (image.height() + 279) // 280)
+        image = image.subsample(scale, scale)
         photos.append(image)
         tile = tk.Frame(frame, padx=10, pady=10)
         tile.grid(row=i // 2, column=i % 2, sticky='n')
@@ -234,6 +240,12 @@ def review(files):
 
 
 def capture(executable):
+    if read_json(CONFIG, {}).get('external_capture'):
+        if read_json(CONFIG, {})['external_capture'].get('adapter', '').startswith('k1c-'):
+            import site_capture_device
+            return site_capture_device.capture()
+        import site_capture_external
+        return site_capture_external.capture(executable)
     if sys.platform != 'win32':
         raise RuntimeError('La cattura delle finestre richiede Windows con una sessione desktop aperta')
     command, config = launch_command(executable)
@@ -243,7 +255,7 @@ def capture(executable):
     if not binary.is_file() or binary.suffix.lower() != '.exe' or not binary.resolve().is_relative_to(ROOT):
         raise RuntimeError('La cattura deve usare un eseguibile di release dentro questo progetto')
     fingerprint, sources = source_state()
-    newest = max(((ROOT / name).stat().st_mtime for name in sources if (ROOT / name).is_file()), default=0)
+    newest = max(((ROOT / name).stat().st_mtime for name in sources if source_file(name) and (ROOT / name).is_file()), default=0)
     if binary.stat().st_mtime < newest:
         raise RuntimeError('Il binario precede le ultime modifiche: compilare prima della cattura')
     user = ctypes.windll.user32
@@ -251,6 +263,7 @@ def capture(executable):
     user.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     user.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user.IsWindowVisible.argtypes = [wintypes.HWND]
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except Exception:
@@ -284,6 +297,8 @@ def capture(executable):
                     if re.match(r'^SHOT:\d+:', title) and title not in markers:
                         if int(title.split(':')[1]) != len(files) + 1:
                             raise RuntimeError('Il giro ha saltato una schermata: cattura interrotta')
+                        if not user.IsWindowVisible(hwnd):
+                            raise RuntimeError('La vista dichiarata è nascosta: usare una procedura specifica, senza catturare il desktop')
                         user.ShowWindow(hwnd, 9)
                         user.SetForegroundWindow(hwnd)
                         time.sleep(0.7)
@@ -311,42 +326,53 @@ def capture(executable):
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=10)
-        chosen = review(files)
-        if source_state()[0] != fingerprint:
-            raise RuntimeError('I sorgenti sono cambiati durante la cattura: ripetere dopo la compilazione')
-        destination = ROOT / 'images/screenshots'
-        destination.mkdir(parents=True, exist_ok=True)
-        if destination.is_symlink():
-            raise RuntimeError('La cartella delle schermate non pu\u00f2 essere un collegamento')
-        if not destination.resolve().is_relative_to(ROOT):
-            raise RuntimeError('La cartella delle schermate esce dal progetto')
-        for old in destination.glob('*.png'):
-            old.unlink()
-        names = []
-        for i, file in enumerate(chosen, 1):
-            name = f'images/screenshots/{i:02}.png'
-            shutil.copyfile(file, ROOT / name)
-            names.append(name)
-        # La prima immagine selezionata diventa la copertina della stessa cattura.
-        shutil.copyfile(ROOT / names[0], ROOT / 'images/cover.png')
-        site = read_json(ROOT / 'sito.json', {})
-        site['screenshot'], site['copertina'] = names, 'images/cover.png'
-        if version():
-            site['versione'] = version()
-        (ROOT / 'sito.json').write_text(json.dumps(site, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        readme = ROOT / 'README.md'
-        if readme.is_file():
-            text = readme.read_text(encoding='utf-8-sig')
-            section = '## Schermate\n\n' + '\n\n'.join(f'![Schermata {i}]({name})' for i, name in enumerate(names, 1)) + '\n\n'
-            updated, count = re.subn(r'^## (?:Schermate|Screenshots?)\b[^\n]*\n.*?(?=^## |\Z)', lambda _: section, text, count=1, flags=re.M | re.S | re.I)
-            if count:
-                readme.write_text(updated, encoding='utf-8')
-        paths = ['images/cover.png', *names]
-        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in paths}
-        approved = int(time.time() * 1000)
-        (ROOT / 'images/screenshots-approved.json').write_text(json.dumps({'schema': 1, 'approved_at': approved, 'order': [Path(name).name for name in names], 'cover': 'images/cover.png', 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
-        STAMP.write_text(json.dumps({'schema': 1, 'version': version(), 'source_commit': git('rev-parse', 'HEAD'), 'source_fingerprint': fingerprint, 'captured_at': approved, 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(), 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
-        print(f'{len(names)} schermate approvate per la versione {version()}. Includere images/ e sito.json nel commit della release.')
+        publish(files, fingerprint, binary)
+
+
+def publish(files, fingerprint, binary=None, context=None):
+    chosen = review(files)
+    previous = read_json(ROOT / 'sito.json', {})
+    old_cover = ROOT / str(previous.get('copertina') or 'images/cover.png')
+    if not old_cover.resolve().is_relative_to(ROOT):
+        raise RuntimeError('La copertina esce dal progetto')
+    replace_cover = old_cover.is_file() and any((ROOT / x).is_file() and (ROOT / x).read_bytes() == old_cover.read_bytes() for x in previous.get('screenshot', []))
+    if source_state()[0] != fingerprint:
+        raise RuntimeError('I sorgenti sono cambiati durante la cattura: ripetere dopo la compilazione')
+    destination = ROOT / 'images/screenshots'
+    destination.mkdir(parents=True, exist_ok=True)
+    if destination.is_symlink():
+        raise RuntimeError('La cartella delle schermate non pu\u00f2 essere un collegamento')
+    if not destination.resolve().is_relative_to(ROOT):
+        raise RuntimeError('La cartella delle schermate esce dal progetto')
+    for old in destination.glob('*.png'):
+        old.unlink()
+    names = []
+    for i, file in enumerate(chosen, 1):
+        name = f'images/screenshots/{i:02}.png'
+        shutil.copyfile(file, ROOT / name)
+        names.append(name)
+    site = read_json(ROOT / 'sito.json', {})
+    cover = site.get('copertina')
+    if not cover or not (ROOT / cover).is_file() or replace_cover:
+        cover = 'images/cover.png'
+        shutil.copyfile(ROOT / names[0], ROOT / cover)
+    site['screenshot'], site['copertina'] = names, cover
+    if version():
+        site['versione'] = version()
+    (ROOT / 'sito.json').write_text(json.dumps(site, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    readme = ROOT / 'README.md'
+    if readme.is_file():
+        text = readme.read_text(encoding='utf-8-sig')
+        section = '## Schermate\n\n' + '\n\n'.join(f'![Schermata {i}]({name})' for i, name in enumerate(names, 1)) + '\n\n'
+        updated, count = re.subn(r'^## (?:Schermate|Screenshots?)\b[^\n]*\n.*?(?=^## |\Z)', lambda _: section, text, count=1, flags=re.M | re.S | re.I)
+        if count:
+            readme.write_text(updated, encoding='utf-8')
+    paths = [cover, *names]
+    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in paths}
+    approved = int(time.time() * 1000)
+    (ROOT / 'images/screenshots-approved.json').write_text(json.dumps({'schema': 1, 'approved_at': approved, 'order': [Path(name).name for name in names], 'cover': cover, 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
+    STAMP.write_text(json.dumps({'schema': 1, 'version': version(), 'source_commit': git('rev-parse', 'HEAD'), 'source_fingerprint': fingerprint, 'captured_at': approved, 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest() if binary else None, 'capture_context': context, 'hashes': hashes}, indent=2) + '\n', encoding='utf-8')
+    print(f'{len(names)} schermate approvate per la versione {version()}. Includere images/ e sito.json nel commit della release.')
 
 
 def record_approved():
@@ -364,11 +390,17 @@ def record_approved():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['capture', 'check', 'install-hook', 'pre-push', 'record-approved'])
+    parser.add_argument('action', choices=['capture', 'check', 'install-hook', 'pre-push', 'record-approved', 'mark'])
     parser.add_argument('--executable')
+    parser.add_argument('--label')
+    parser.add_argument('--rect', type=float, nargs=4)
+    parser.add_argument('--window-id', type=int)
     parser.add_argument('hook_args', nargs='*')
     args = parser.parse_args()
-    if args.action == 'capture':
+    if args.action == 'mark':
+        import site_capture_external
+        site_capture_external.mark(args.label, args.rect, args.window_id)
+    elif args.action == 'capture':
         capture(args.executable)
     elif args.action == 'check':
         check()
